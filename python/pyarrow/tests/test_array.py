@@ -286,6 +286,19 @@ def test_to_numpy_dictionary():
     np.testing.assert_array_equal(np_arr, expected)
 
 
+@pytest.mark.numpy
+def test_struct_to_numpy_field_names_with_nul():
+    # GH-56432
+    arr = pa.StructArray.from_arrays(
+        [pa.array([1, 3]), pa.array([2, None])],
+        names=["a\x00b", "a\x00c"],
+    )
+    expected = [{"a\x00b": 1, "a\x00c": 2}, {"a\x00b": 3, "a\x00c": None}]
+    assert arr.to_pylist() == expected
+    assert arr.to_numpy(zero_copy_only=False).tolist() == expected
+    assert np.asarray(arr).tolist() == expected
+
+
 @pytest.mark.pandas
 def test_to_pandas_zero_copy():
     import gc
